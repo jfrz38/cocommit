@@ -24,6 +24,19 @@ fn map_key(key: KeyEvent) -> Option<AppEvent> {
         (KeyCode::Char('s'), modifiers) if modifiers.contains(KeyModifiers::CONTROL) => {
             Some(AppEvent::Submit)
         }
+        (KeyCode::Char(character), KeyModifiers::CONTROL) => match character {
+            'a' => Some(AppEvent::Edit(Edit::Home)),
+            'e' => Some(AppEvent::Edit(Edit::End)),
+            'u' => Some(AppEvent::Edit(Edit::DeleteToLineStart)),
+            'k' => Some(AppEvent::Edit(Edit::DeleteToLineEnd)),
+            _ => None,
+        },
+        (KeyCode::Char(character), KeyModifiers::ALT) => match character {
+            'b' => Some(AppEvent::Edit(Edit::PreviousWord)),
+            'f' => Some(AppEvent::Edit(Edit::NextWord)),
+            'd' => Some(AppEvent::Edit(Edit::DeleteNextWord)),
+            _ => None,
+        },
         (KeyCode::Tab, modifiers) if modifiers.contains(KeyModifiers::SHIFT) => {
             Some(AppEvent::BackTab)
         }

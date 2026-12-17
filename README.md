@@ -65,6 +65,26 @@ later. The preview is the exact message passed to Git.
 
 Use `Ctrl+S` in terminals that cannot distinguish `Ctrl+Enter` from `Enter`.
 
+Text fields also support these editing shortcuts:
+
+| Key | Action |
+| --- | --- |
+| `Home` / `Ctrl+A` | Go to the start of the field (not select all) |
+| `End` / `Ctrl+E` | Go to the end of the field |
+| `Ctrl+Left/Right` / `Alt+Left/Right` / `Alt+B/F` | Move by word |
+| `Ctrl+Backspace` / `Alt+Backspace` | Delete toward the previous word boundary |
+| `Ctrl+Delete` / `Alt+Delete` / `Alt+D` | Delete toward the next word boundary |
+| `Ctrl+U` | Delete from the cursor to the start of the logical line |
+| `Ctrl+K` | Delete from the cursor to the end of the logical line |
+
+`Ctrl+U` preserves text to the right of the cursor; `Ctrl+E`, then `Ctrl+U`
+clears a single-line field. In multiline fields, `Ctrl+U/K` preserve other
+lines and their line breaks. Word movement and deletion share Unicode word
+boundaries, not shell token rules; punctuation can separate words.
+The aliases use cocommit's word behavior, not a complete Readline emulation.
+Shortcut availability depends on the terminal and its key bindings; use an
+alternative if a combination is intercepted or its modifier is not transmitted.
+
 ## Make it yours
 
 `cocommit` reads two optional TOML files:

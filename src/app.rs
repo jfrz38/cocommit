@@ -60,6 +60,8 @@ pub enum Edit {
     Delete,
     DeletePreviousWord,
     DeleteNextWord,
+    DeleteToLineStart,
+    DeleteToLineEnd,
     PreviousChar,
     NextChar,
     PreviousWord,
@@ -432,8 +434,35 @@ impl App {
 }
 
 impl Edit {
-    fn request(self) -> InputRequest {
-        match self {
+    fn apply(self, input: &mut Input) {
+        let request = match self {
+            Self::DeleteToLineStart | Self::DeleteToLineEnd => {
+                let value = input.to_string();
+                let cursor = input.cursor();
+                if self == Self::DeleteToLineStart {
+                    let start = value
+                        .chars()
+                        .take(cursor)
+                        .enumerate()
+                        .filter_map(|(index, character)| (character == '\n').then_some(index + 1))
+                        .last()
+                        .unwrap_or(0);
+                    while input.cursor() > start {
+                        input.handle(InputRequest::DeletePrevChar);
+                    }
+                } else {
+                    let count = value
+                        .chars()
+                        .skip(cursor)
+                        .take_while(|character| *character != '\n')
+                        .count();
+                    let remaining = value.chars().count() - count;
+                    while input.value().chars().count() > remaining {
+                        input.handle(InputRequest::DeleteNextChar);
+                    }
+                }
+                return;
+            }
             Self::Insert(character) => InputRequest::InsertChar(character),
             Self::Backspace => InputRequest::DeletePrevChar,
             Self::Delete => InputRequest::DeleteNextChar,
@@ -445,7 +474,8 @@ impl Edit {
             Self::NextWord => InputRequest::GoToNextWord,
             Self::Home => InputRequest::GoToStart,
             Self::End => InputRequest::GoToEnd,
-        }
+        };
+        input.handle(request);
     }
 }
 

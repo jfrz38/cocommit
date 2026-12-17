@@ -708,6 +708,156 @@ fn word_deletion_removes_text_before_and_after_the_cursor() {
 }
 
 #[test]
+fn line_deletion_preserves_text_on_the_other_side_of_the_cursor() {
+    for (edit, expected, cursor) in [
+        (Edit::DeleteToLineStart, "el login", 0),
+        (Edit::DeleteToLineEnd, "corrige ", 8),
+    ] {
+        let mut app = App::new(false);
+        focus(&mut app, Focus::Message);
+        app.form.message = Input::new("corrige el login".to_owned()).with_cursor(8);
+
+        app.handle(AppEvent::Edit(edit));
+
+        assert_eq!(app.form.message.value(), expected);
+        assert_eq!(app.form.message.cursor(), cursor);
+    }
+}
+
+#[test]
+fn line_deletion_handles_empty_fields_and_cursor_boundaries() {
+    for (value, cursor, edit, expected, expected_cursor) in [
+        ("", 0, Edit::DeleteToLineStart, "", 0),
+        ("", 0, Edit::DeleteToLineEnd, "", 0),
+        ("login", 0, Edit::DeleteToLineStart, "login", 0),
+        ("login", 5, Edit::DeleteToLineEnd, "login", 5),
+        ("login", 5, Edit::DeleteToLineStart, "", 0),
+        ("login", 0, Edit::DeleteToLineEnd, "", 0),
+        ("á界e\u{301}🙂", 5, Edit::DeleteToLineStart, "", 0),
+        ("á界e\u{301}🙂", 0, Edit::DeleteToLineEnd, "", 0),
+    ] {
+        let mut app = App::new(false);
+        focus(&mut app, Focus::Message);
+        app.form.message = Input::new(value.to_owned()).with_cursor(cursor);
+
+        app.handle(AppEvent::Edit(edit));
+
+        assert_eq!(app.form.message.value(), expected);
+        assert_eq!(app.form.message.cursor(), expected_cursor);
+    }
+}
+
+#[test]
+fn line_deletion_preserves_other_logical_lines_and_unicode_graphemes() {
+    for (edit, expected, cursor) in [
+        (
+            Edit::DeleteToLineStart,
+            "first\n界e\u{301}🙂 suffix\nlast",
+            6,
+        ),
+        (Edit::DeleteToLineEnd, "first\ná prefix \nlast", 15),
+    ] {
+        let mut app = App::new(false);
+        focus(&mut app, Focus::Body);
+        app.form.body =
+            Input::new("first\ná prefix 界e\u{301}🙂 suffix\nlast".to_owned()).with_cursor(15);
+
+        app.handle(AppEvent::Edit(edit));
+
+        assert_eq!(app.form.body.value(), expected);
+        assert_eq!(app.form.body.cursor(), cursor);
+    }
+}
+
+#[test]
+fn line_deletion_does_not_cross_an_adjacent_newline() {
+    for (cursor, edit) in [
+        (4, Edit::DeleteToLineEnd),
+        (5, Edit::DeleteToLineStart),
+        (5, Edit::DeleteToLineEnd),
+        (6, Edit::DeleteToLineStart),
+    ] {
+        let mut input = Input::new("line\n\nlast".to_owned()).with_cursor(cursor);
+        edit.apply(&mut input);
+        assert_eq!(input.value(), "line\n\nlast");
+        assert_eq!(input.cursor(), cursor);
+    }
+}
+
+#[test]
+fn line_deletion_only_changes_the_focused_text_input() {
+    let mut app = App::new(false);
+    app.form.message = Input::new("keep message".to_owned());
+    app.form.body = Input::new("keep body".to_owned());
+    for target in [Focus::Breaking, Focus::Footers, Focus::Sign, Focus::Submit] {
+        focus(&mut app, target);
+        app.handle(AppEvent::Edit(Edit::DeleteToLineStart));
+        app.handle(AppEvent::Edit(Edit::DeleteToLineEnd));
+        assert_eq!(app.form.message.value(), "keep message");
+        assert_eq!(app.form.body.value(), "keep body");
+    }
+
+    let footer = crate::commit::Footer::new(
+        "Reviewed-by".to_owned(),
+        "first\ná界e\u{301}🙂\nlast".to_owned(),
+    );
+    let mut editor = FooterEditorState::new(None, Some(&footer));
+    editor.focus = FooterEditorFocus::Value;
+    editor.value = editor.value.with_cursor(11);
+    editor.edit(Edit::DeleteToLineStart).unwrap();
+    assert_eq!(editor.value.value(), "first\n\nlast");
+    assert_eq!(editor.token.value(), "Reviewed-by");
+}
+
+#[test]
+fn editing_shortcuts_move_and_clear_the_message_from_terminal_events() {
+    use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
+
+    let mut app = App::new(false);
+    focus(&mut app, Focus::Message);
+    app.form.message = Input::new("corrige el login".to_owned()).with_cursor(8);
+    for (character, cursor, value) in [
+        ('a', 0, "corrige el login"),
+        ('e', 16, "corrige el login"),
+        ('u', 0, ""),
+    ] {
+        let event = crate::event::map(Event::Key(KeyEvent::new(
+            KeyCode::Char(character),
+            KeyModifiers::CONTROL,
+        )))
+        .unwrap();
+        app.handle(event);
+        assert_eq!(app.form.message.value(), value);
+        assert_eq!(app.form.message.cursor(), cursor);
+    }
+}
+
+#[test]
+fn word_operations_share_boundaries_for_punctuation_and_unicode() {
+    for (value, start, end) in [
+        ("fix-login", 0, 4),
+        ("src/login", 0, 4),
+        ("user_name next", 0, 10),
+        ("área  próxima", 0, 6),
+        ("界 🙂 login", 4, 9),
+    ] {
+        let mut moved = Input::new(value.to_owned()).with_cursor(start);
+        Edit::NextWord.apply(&mut moved);
+        assert_eq!(moved.cursor(), end, "{value}");
+
+        let mut deleted = Input::new(value.to_owned()).with_cursor(start);
+        Edit::DeleteNextWord.apply(&mut deleted);
+        let expected: String = value
+            .chars()
+            .take(start)
+            .chain(value.chars().skip(end))
+            .collect();
+        assert_eq!(deleted.value(), expected, "{value}");
+        assert_eq!(deleted.cursor(), start);
+    }
+}
+
+#[test]
 fn cancel_actions_cancel_from_both_modes() {
     let mut app = App::new(false);
     assert_eq!(app.handle(AppEvent::Escape), AppAction::Cancel);

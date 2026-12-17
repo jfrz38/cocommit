@@ -124,6 +124,42 @@ fn maps_word_deletion() {
 }
 
 #[test]
+fn maps_terminal_editing_aliases() {
+    let cases = [
+        ('a', KeyModifiers::CONTROL, Edit::Home),
+        ('e', KeyModifiers::CONTROL, Edit::End),
+        ('u', KeyModifiers::CONTROL, Edit::DeleteToLineStart),
+        ('k', KeyModifiers::CONTROL, Edit::DeleteToLineEnd),
+        ('b', KeyModifiers::ALT, Edit::PreviousWord),
+        ('f', KeyModifiers::ALT, Edit::NextWord),
+        ('d', KeyModifiers::ALT, Edit::DeleteNextWord),
+    ];
+    for (character, modifiers, edit) in cases {
+        assert_eq!(
+            map(Event::Key(KeyEvent::new(
+                KeyCode::Char(character),
+                modifiers
+            ))),
+            Some(AppEvent::Edit(edit))
+        );
+        assert_eq!(
+            map(Event::Key(KeyEvent::new(
+                KeyCode::Char(character),
+                KeyModifiers::NONE
+            ))),
+            Some(AppEvent::Edit(Edit::Insert(character)))
+        );
+        assert_eq!(
+            map(Event::Key(KeyEvent::new(
+                KeyCode::Char(character),
+                KeyModifiers::CONTROL | KeyModifiers::ALT,
+            ))),
+            None
+        );
+    }
+}
+
+#[test]
 fn maps_paste_and_resize() {
     assert_eq!(
         map(Event::Paste("hello".to_owned())),
