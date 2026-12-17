@@ -7,6 +7,46 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0](https://github.com/jfrz38/cocommit/releases/tag/v0.3.0) - 2026-12-17
+
+### Added
+
+- Notify about newer versions
+
+- Show current branch
+
+
+### Changed
+
+- [CI Update]: bump the github-actions group with 2 updates
+
+- [Dependency Update]: bump unicode-width
+
+- [CI Update]: bump jfrz38/check-version-change
+
+- [Dependency Update]: bump the cargo-dependencies group with 2 updates
+
+- Schedule Dependabot updates monthly
+
+- Add git-cliff changelog
+
+- [Dependency Update]: bump the cargo-dependencies group with 2 updates (#60)
+
+- [Dependency Update]: bump the cargo-dependencies group with 2 updates (#62)
+
+
+### Fixed
+
+- Add terminal text editing shortcuts (#61)
+
+
+### Removed
+
+- Remove scheduled trigger from CI workflow
+
+- Remove portability job from CI workflow
+
+
 ## [0.2.3] - 2026-10-25
 
 ### Added
