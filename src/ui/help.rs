@@ -10,7 +10,7 @@ use super::components::focused_style;
 
 pub(super) fn render(frame: &mut Frame, area: Rect, app: &App) {
     let width = area.width.saturating_sub(4).min(64);
-    let height = area.height.saturating_sub(2).min(18);
+    let height = area.height.saturating_sub(2).min(30);
     let popup = Rect::new(
         area.x + (area.width - width) / 2,
         area.y + (area.height - height) / 2,
@@ -59,6 +59,10 @@ fn text(app: &App) -> String {
         ),
         "Left / Right     Move cursor; Ctrl/Alt moves by word".to_owned(),
         "Ctrl/Alt+Bksp/Del Delete previous / next word".to_owned(),
+        "Alt+B / Alt+F    Previous / next word; Alt+D deletes next".to_owned(),
+        "Home / Ctrl+A    Start of text (not select all)".to_owned(),
+        "End / Ctrl+E     End of text".to_owned(),
+        "Ctrl+U / Ctrl+K  Delete to start / end of logical line".to_owned(),
         format!(
             "Enter            {}{}open preview",
             if sections.commit_type {

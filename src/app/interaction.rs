@@ -467,7 +467,7 @@ impl App {
                     return;
                 }
             }
-            input.handle(edit.request());
+            edit.apply(input);
             self.reset_preview_scroll();
             self.clear_validation_error();
         }
