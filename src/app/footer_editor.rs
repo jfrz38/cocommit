@@ -73,7 +73,7 @@ impl FooterEditorState {
                 return Err(FooterEditorInputError::TooLong);
             }
         }
-        input.handle(edit.request());
+        edit.apply(input);
         Ok(true)
     }
 

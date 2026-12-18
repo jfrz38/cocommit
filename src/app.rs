@@ -60,6 +60,8 @@ pub enum Edit {
     Delete,
     DeletePreviousWord,
     DeleteNextWord,
+    DeleteToLineStart,
+    DeleteToLineEnd,
     PreviousChar,
     NextChar,
     PreviousWord,
@@ -120,6 +122,8 @@ pub struct App {
     sign: bool,
     sections: UiSections,
     accent_color: AccentColor,
+    head_label: Option<String>,
+    update_version: Option<String>,
     staged_selection: StagedSelection,
     footer_selected: usize,
     preview_state: PreviewState,
@@ -161,6 +165,8 @@ impl App {
             sign,
             sections: UiSections::default(),
             accent_color: AccentColor::default(),
+            head_label: None,
+            update_version: None,
             staged_selection: StagedSelection::default(),
             footer_selected: 0,
             preview_state: PreviewState::default(),
@@ -214,6 +220,20 @@ impl App {
         self
     }
 
+    pub fn with_update_version(mut self, version: impl Into<String>) -> Self {
+        self.set_update_version(version);
+        self
+    }
+
+    pub fn with_head_label(mut self, label: impl Into<String>) -> Self {
+        self.head_label = Some(label.into());
+        self
+    }
+
+    pub fn set_update_version(&mut self, version: impl Into<String>) {
+        self.update_version = Some(version.into());
+    }
+
     pub fn with_defaults(mut self, defaults: &ComposerDefaults) -> Self {
         if self.sections.commit_type
             && let Some(commit_type) = &defaults.commit_type
@@ -260,6 +280,14 @@ impl App {
 
     pub fn accent_color(&self) -> AccentColor {
         self.accent_color
+    }
+
+    pub fn update_version(&self) -> Option<&str> {
+        self.update_version.as_deref()
+    }
+
+    pub fn head_label(&self) -> Option<&str> {
+        self.head_label.as_deref()
     }
 
     pub fn footer_selected(&self) -> usize {
@@ -406,8 +434,35 @@ impl App {
 }
 
 impl Edit {
-    fn request(self) -> InputRequest {
-        match self {
+    fn apply(self, input: &mut Input) {
+        let request = match self {
+            Self::DeleteToLineStart | Self::DeleteToLineEnd => {
+                let value = input.to_string();
+                let cursor = input.cursor();
+                if self == Self::DeleteToLineStart {
+                    let start = value
+                        .chars()
+                        .take(cursor)
+                        .enumerate()
+                        .filter_map(|(index, character)| (character == '\n').then_some(index + 1))
+                        .last()
+                        .unwrap_or(0);
+                    while input.cursor() > start {
+                        input.handle(InputRequest::DeletePrevChar);
+                    }
+                } else {
+                    let count = value
+                        .chars()
+                        .skip(cursor)
+                        .take_while(|character| *character != '\n')
+                        .count();
+                    let remaining = value.chars().count() - count;
+                    while input.value().chars().count() > remaining {
+                        input.handle(InputRequest::DeleteNextChar);
+                    }
+                }
+                return;
+            }
             Self::Insert(character) => InputRequest::InsertChar(character),
             Self::Backspace => InputRequest::DeletePrevChar,
             Self::Delete => InputRequest::DeleteNextChar,
@@ -419,7 +474,8 @@ impl Edit {
             Self::NextWord => InputRequest::GoToNextWord,
             Self::Home => InputRequest::GoToStart,
             Self::End => InputRequest::GoToEnd,
-        }
+        };
+        input.handle(request);
     }
 }
 

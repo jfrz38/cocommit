@@ -129,7 +129,7 @@ fn edit_input(
             return Err(PickerInputError::TooLong);
         }
     }
-    input.handle(edit.request());
+    edit.apply(input);
     *highlighted = 0;
     Ok(())
 }
